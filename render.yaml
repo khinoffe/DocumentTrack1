@@ -1,0 +1,47 @@
+# Staging blueprint. Production must be a separate set of services + its own Neon database.
+services:
+  - type: web
+    name: documenttrack-staging-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: python manage.py migrate --noinput && gunicorn config.wsgi:application
+    healthCheckPath: /api/health/
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL          # Neon staging connection string (must include ?sslmode=require)
+        sync: false
+      - key: DJANGO_ALLOWED_HOSTS
+        value: documenttrack-staging-api.onrender.com,documenttrack-staging-web.onrender.com
+      - key: DJANGO_CSRF_TRUSTED_ORIGINS
+        value: https://documenttrack-staging-web.onrender.com
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_ENDPOINT_URL
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: EMAIL_BACKEND
+        value: django.core.mail.backends.smtp.EmailBackend
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+  - type: web
+    name: documenttrack-staging-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite            # same-origin /api -> API service (slide 18)
+        source: /api/*
+        destination: https://documenttrack-staging-api.onrender.com/api/*
+      - type: rewrite            # SPA fallback
+        source: /*
+        destination: /index.html
