@@ -148,6 +148,7 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "DocumentTrack <no-reply@localhos
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_SSL_REDIRECT = env("DJANGO_SSL_REDIRECT", "1") == "1"
+    SECURE_REDIRECT_EXEMPT = [r"^api/health/$"]  # Render health checks
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = 31536000
